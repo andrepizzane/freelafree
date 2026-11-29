@@ -33,7 +33,11 @@
   .ff-avatar-foto{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;}
 
   /* Modo apresentação: borra nomes de empresas (marcados com .ff-empresa) */
-  html.ff-apresentacao .ff-empresa{
+  /* O nome e o e-mail da conta logada (menu do topo) são sempre borrados */
+  html.ff-apresentacao .ff-empresa,
+  html.ff-apresentacao .ff-user-nome,
+  html.ff-apresentacao .ff-menu-nome,
+  html.ff-apresentacao .ff-menu-email{
     filter:blur(7px);
     user-select:none;
     -webkit-user-select:none;
