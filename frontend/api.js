@@ -4,9 +4,25 @@
 //  Inclua em todas as páginas: <script src="api.js"></script>
 // ============================================================
 
-// const API_BASE = 'https://freelafree-backend-production.up.railway.app/api'; // produção (Railway)
-// const API_BASE = 'http://localhost:3000/api'; // local (teste) — descomente para voltar ao normal
-const API_BASE = 'https://h56lm10l-3000.brs.devtunnels.ms/api'; // tunnel temporário (mostrar pra alguém)
+// Endereço da API escolhido automaticamente conforme onde a página foi aberta.
+const API_BASE = (() => {
+    const { protocol, hostname, port, origin } = window.location;
+
+    // Arquivo aberto direto, ou localhost/127.0.0.1 → backend local
+    if (protocol === 'file:' || hostname === 'localhost' || hostname === '127.0.0.1') {
+        return 'http://localhost:3000/api';
+    }
+    // Dev Tunnel: se a página veio do túnel da porta 5500, usa o da porta 3000
+    if (hostname.endsWith('.devtunnels.ms')) {
+        return origin.replace('-5500.', '-3000.') + '/api';
+    }
+    // Live Server acessado pela rede local (ex.: celular em 192.168.x.x:5500)
+    if (port === '5500') {
+        return `${protocol}//${hostname}:3000/api`;
+    }
+    // Página servida pelo próprio backend
+    return origin + '/api';
+})();
 
 // ── Notificações: estilos do sininho (injetados uma vez) ────
 (function () {
