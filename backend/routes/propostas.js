@@ -34,7 +34,7 @@ router.get('/minhas', autenticar, async (req, res) => {
              FROM propostas pr
              JOIN projetos p ON p.id = pr.projeto_id
              JOIN usuarios u ON u.id = p.contratante_id
-             WHERE pr.freelancer_id = ?
+             WHERE pr.freelancer_id = ? AND u.ativo = 1
              ORDER BY pr.criado_em DESC`,
             [req.usuario.id]
         );
@@ -79,7 +79,10 @@ router.post('/', autenticar, exigirFreelancer, async (req, res) => {
     }
     try {
         const [[proj]] = await db.query(
-            'SELECT status, contratante_id, orcamento FROM projetos WHERE id = ?', [projeto_id]
+            `SELECT p.status, p.contratante_id, p.orcamento
+             FROM projetos p
+             JOIN usuarios u ON u.id = p.contratante_id
+             WHERE p.id = ? AND u.ativo = 1`, [projeto_id]
         );
         if (!proj || proj.status !== 'aberto') {
             return res.status(400).json({ erro: 'Projeto não disponível para propostas.' });

@@ -26,7 +26,8 @@ router.get('/', async (req, res) => {
             pagina = 1, limite = 12
         } = req.query;
 
-        let where  = ['p.status = "aberto"'];
+        // Projetos de contas desativadas pela moderação não aparecem no site
+        let where  = ['p.status = "aberto"', 'u.ativo = 1'];
         let params = [];
 
         if (busca) {
@@ -66,7 +67,9 @@ router.get('/', async (req, res) => {
         const whereStr = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
         const [[{ total }]] = await db.query(
-            `SELECT COUNT(*) AS total FROM projetos p ${whereStr}`,
+            `SELECT COUNT(*) AS total FROM projetos p
+             JOIN usuarios u ON u.id = p.contratante_id
+             ${whereStr}`,
             params
         );
 
@@ -129,7 +132,7 @@ router.get('/:id', async (req, res) => {
                (SELECT COUNT(*) FROM propostas pr WHERE pr.projeto_id = p.id) AS total_propostas
              FROM projetos p
              JOIN usuarios u ON u.id = p.contratante_id
-             WHERE p.id = ?`,
+             WHERE p.id = ? AND u.ativo = 1`,
             [req.params.id]
         );
 
