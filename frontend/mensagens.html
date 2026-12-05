@@ -274,6 +274,18 @@
    border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;
  }
  .ent-banner-btn:hover{ background:#1d4ed8; }
+ /* Quando existe uma ação pendente (Enviar entrega / Aprovar entrega) o banner vira destaque */
+ .ent-banner.destaque{
+   background:linear-gradient(135deg,#1e3a8a,#2563eb); border-color:#1e3a8a;
+   padding:18px 20px; box-shadow:0 6px 18px rgba(37,99,235,.28);
+ }
+ .ent-banner.destaque .ent-banner-titulo{ color:#fff; font-size:17px; }
+ .ent-banner.destaque .ent-banner-sub{ color:#dbeafe; font-size:14px; }
+ .ent-banner.destaque .ent-banner-btn{
+   background:#fff; color:#1e3a8a; padding:14px 28px; font-size:15px;
+   border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.18);
+ }
+ .ent-banner.destaque .ent-banner-btn:hover{ background:#eff6ff; }
  .msg-entrega-tag{
    display:inline-block; font-size:11px; font-weight:700; letter-spacing:.4px;
    color:#1d4ed8; background:#dbeafe; border-radius:6px; padding:2px 8px; margin-bottom:6px;
@@ -445,7 +457,7 @@
  <div class="anexo-progress" id="anexoProgress" style="display:none;font-size:12px;color:#64748b;padding:2px 4px 6px;"></div>
  <div class="input-row" id="inputRow">
  <input type="file" id="anexoInput" hidden onchange="enviarAnexo(event)">
- <button class="btn-anexo" title="Anexar arquivo" onclick="document.getElementById('anexoInput').click()">
+ <button class="btn-anexo" id="btnAnexo" title="Anexar arquivo" onclick="document.getElementById('anexoInput').click()">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
  </svg>
@@ -887,6 +899,16 @@ function atualizarControlesConversa() {
     pns.className = 'status-pill ' + cls;
   }
 
+  // Na fase de entrega o freelancer envia o projeto só pelo botão "Enviar entrega":
+  // o clipe do chat some pra não ser confundido com a entrega.
+  const faseEntrega = !c.souContratante && (c.retido || c.entregue);
+  const clipe = document.getElementById('btnAnexo');
+  if (clipe) clipe.style.display = faseEntrega ? 'none' : '';
+  const campo = document.getElementById('campoMensagem');
+  if (campo) campo.placeholder = (!c.souContratante && c.retido)
+    ? 'Para entregar o projeto, use o botão "Enviar entrega" no topo.'
+    : 'Digite uma mensagem...';
+
   // Banner do fluxo pagamento retido -> entrega -> aprovação
   const eb = document.getElementById('entBanner');
   if (eb) {
@@ -910,6 +932,7 @@ function atualizarControlesConversa() {
       sub = `Aguardando a aprovação de ${nomeHtml}. Sem resposta, os ${valor} são liberados automaticamente ${prazo}.`;
     }
     eb.classList.toggle('ativo', !!titulo);
+    eb.classList.toggle('destaque', !!botao);
     document.getElementById('entBannerTitulo').textContent = titulo;
     document.getElementById('entBannerSub').innerHTML = sub;
     const btn = document.getElementById('entBannerBtn');

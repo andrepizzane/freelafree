@@ -7,11 +7,11 @@ const express = require('express');
 const router  = express.Router();
 const db = require('../db/connection');
 const { autenticar } = require('../middleware/autenticar');  // ← atualizado
-const { uploadAnexo } = require('../utils/uploadAnexo');
+const { uploadAnexo, descartarArquivo } = require('../utils/uploadAnexo');
 
 async function verificarParticipante(matchId, usuarioId) {
     const [[match]] = await db.query(
-        'SELECT freelancer_id, contratante_id FROM matches WHERE id = ?', [matchId]
+        'SELECT freelancer_id, contratante_id, status FROM matches WHERE id = ?', [matchId]
     );
     if (!match) return null;
     if (match.freelancer_id !== usuarioId && match.contratante_id !== usuarioId) return null;
@@ -82,6 +82,15 @@ router.post('/:matchId/anexo', autenticar, uploadAnexo.single('arquivo'), async 
         if (!match) return res.status(403).json({ erro: 'Acesso negado.' });
 
         if (!req.file) return res.status(400).json({ erro: 'Nenhum arquivo enviado.' });
+
+        // Depois do pagamento, o freelancer entrega o projeto pelo botão "Enviar entrega"
+        // (POST /api/matches/:id/entregar). Anexo comum não conta como entrega.
+        if (match.freelancer_id === req.usuario.id && ['pago_retido', 'entregue'].includes(match.status)) {
+            descartarArquivo(req.file);
+            return res.status(409).json({
+                erro: 'Para enviar o projeto, use o botão "Enviar entrega" no topo da conversa.'
+            });
+        }
 
         const [result] = await db.query(
             `INSERT INTO mensagens
