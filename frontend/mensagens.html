@@ -899,11 +899,8 @@ function atualizarControlesConversa() {
     pns.className = 'status-pill ' + cls;
   }
 
-  // Na fase de entrega o freelancer envia o projeto só pelo botão "Enviar entrega":
-  // o clipe do chat some pra não ser confundido com a entrega.
-  const faseEntrega = !c.souContratante && (c.retido || c.entregue);
-  const clipe = document.getElementById('btnAnexo');
-  if (clipe) clipe.style.display = faseEntrega ? 'none' : '';
+  // O clipe do chat continua disponível (ajustes e versões corrigidas vão por ele);
+  // a entrega oficial é só pelo botão "Enviar entrega" do banner.
   const campo = document.getElementById('campoMensagem');
   if (campo) campo.placeholder = (!c.souContratante && c.retido)
     ? 'Para entregar o projeto, use o botão "Enviar entrega" no topo.'
