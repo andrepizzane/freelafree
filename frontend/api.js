@@ -5,8 +5,8 @@
 // ============================================================
 
 // const API_BASE = 'https://freelafree-backend-production.up.railway.app/api'; // produção (Railway)
-// const API_BASE = 'http://localhost:3000/api'; // local (teste) — descomente para voltar ao normal
-const API_BASE = 'https://h56lm10l-3000.brs.devtunnels.ms/api'; // tunnel temporário (mostrar pra alguém)
+const API_BASE = 'http://localhost:3000/api'; // local (teste)
+// const API_BASE = 'https://h56lm10l-3000.brs.devtunnels.ms/api'; // tunnel temporário (mostrar pra alguém)
 
 // ── Notificações: estilos do sininho (injetados uma vez) ────
 (function () {
