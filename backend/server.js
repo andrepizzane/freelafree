@@ -21,6 +21,7 @@ const denunciasRoutes = require('./routes/denuncias');
 const avaliacoesRoutes = require('./routes/avaliacoes');
 const pagamentosRoutes = require('./routes/pagamentos-mp');
 const notificacoesRoutes = require('./routes/notificacoes');
+const { liberarEntregasVencidas } = require('./utils/entregas');
 
 const app  = express();
 app.set('trust proxy', 1);
@@ -89,4 +90,9 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
     console.log(`✅  FreelaFree API rodando em http://localhost:${PORT}`);
+
+    // Libera sozinho o pagamento das entregas sem resposta do contratante
+    // (prazo em utils/entregas.js, padrão 7 dias). Roda ao subir e a cada 30 min.
+    setTimeout(liberarEntregasVencidas, 10 * 1000);
+    setInterval(liberarEntregasVencidas, 30 * 60 * 1000);
 });

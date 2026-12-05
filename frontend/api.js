@@ -136,8 +136,42 @@ const ApiMatches = {
     async meus()     { return get('/matches/meus', true); },
     async buscar(id) { return get('/matches/' + id, true); },
     // metodo: 'pix' | 'transferencia' | 'boleto' | 'cartao'
+    // Registra o pagamento (métodos simulados). O valor fica RETIDO até a entrega ser aprovada.
     async concluir(id, metodo_pagamento = 'pix') {
         return patch('/matches/' + id + '/concluir', { metodo_pagamento }, true);
+    },
+    // Contratante aprova a entrega: libera o valor ao freelancer e conclui o projeto.
+    async aprovar(id) {
+        return post('/matches/' + id + '/aprovar', {}, true);
+    },
+    // Freelancer envia a entrega (multipart/form-data): { arquivo?, link?, nota? }.
+    // onProgress(pct 0-100) é opcional.
+    async entregar(id, { arquivo, link, nota } = {}, onProgress) {
+        const token = Auth.token();
+        if (!token) throw new Error('Não autenticado.');
+        const formData = new FormData();
+        if (arquivo) formData.append('arquivo', arquivo);
+        if (link)    formData.append('link', link);
+        if (nota)    formData.append('nota', nota);
+
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', API_BASE + '/matches/' + id + '/entregar');
+            xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+            if (onProgress) {
+                xhr.upload.onprogress = (e) => {
+                    if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+                };
+            }
+            xhr.onload = () => {
+                let data = {};
+                try { data = JSON.parse(xhr.responseText); } catch (_) {}
+                if (xhr.status >= 200 && xhr.status < 300) resolve(data);
+                else reject(new Error(data.erro || `Erro ${xhr.status}`));
+            };
+            xhr.onerror = () => reject(new Error('Falha de rede ao enviar a entrega.'));
+            xhr.send(formData);
+        });
     }
 };
 

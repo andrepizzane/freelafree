@@ -7,7 +7,8 @@ const express = require('express');
 const router  = express.Router();
 const db = require('../db/connection');
 const { autenticar } = require('../middleware/autenticar');
-const { criarNotificacao } = require('../utils/notificacoes');
+const entregas = require('../utils/entregas');
+const { uploadAnexo, descartarArquivo } = require('../utils/uploadAnexo');
 
 // ── MODELO DE NEGÓCIO ───────────────────────────────────────
 // A taxa de 5% é cobrada do CONTRATANTE (acréscimo sobre o valor da proposta).
@@ -109,7 +110,10 @@ router.get('/:id', autenticar, async (req, res) => {
 });
 
 // PATCH /api/matches/:id/concluir
-// Encerra o projeto e registra o pagamento simulado.
+// Registra o pagamento pelos métodos simulados (transferência, boleto, cartão).
+// O Pix real passa por routes/pagamentos-mp.js. Nos dois casos o valor fica
+// RETIDO (status pago_retido) até o contratante aprovar a entrega — o projeto
+// só vira "concluido" em POST /:id/aprovar (ou na aprovação automática).
 // A comissão é calculada AQUI (servidor) — nunca no cliente.
 router.patch('/:id/concluir', autenticar, async (req, res) => {
     try {
@@ -119,12 +123,12 @@ router.patch('/:id/concluir', autenticar, async (req, res) => {
         );
         if (!match) return res.status(404).json({ erro: 'Match não encontrado.' });
 
-        // Só o CONTRATANTE encerra e paga.
+        // Só o CONTRATANTE paga.
         if (match.contratante_id !== req.usuario.id) {
-            return res.status(403).json({ erro: 'Apenas o contratante pode encerrar e pagar.' });
+            return res.status(403).json({ erro: 'Apenas o contratante pode pagar.' });
         }
-        if (match.status === 'concluido') {
-            return res.status(409).json({ erro: 'Este projeto já foi concluído.' });
+        if (entregas.STATUS_PAGOS.includes(match.status)) {
+            return res.status(409).json({ erro: 'Este projeto já foi pago.' });
         }
 
         // O valor cobrado é o da PROPOSTA ACEITA — não o orçamento do projeto,
@@ -144,38 +148,122 @@ router.patch('/:id/concluir', autenticar, async (req, res) => {
         const repassado = valorAcordado;                        // freelancer recebe 100%
         const totalPago = Number((valorAcordado + taxa).toFixed(2)); // contratante desembolsa
 
-        await db.query(
-            `UPDATE matches
-                SET status = 'concluido',
-                    valor_pago       = ?,
-                    taxa_plataforma  = ?,
-                    valor_repassado  = ?,
-                    metodo_pagamento = ?,
-                    pago_em          = NOW()
-              WHERE id = ?`,
-            [totalPago, taxa, repassado, metodo, req.params.id]
-        );
-        await db.query('UPDATE projetos SET status = "concluido" WHERE id = ?', [match.projeto_id]);
-
-        const valorFmt = 'R$ ' + repassado.toLocaleString('pt-BR', { minimumFractionDigits: 2 });
-        await criarNotificacao(
-            match.freelancer_id,
-            'pagamento_liberado',
-            `Pagamento de ${valorFmt} liberado — projeto concluído!`,
-            'mensagens.html?match=' + match.id
-        );
+        const ok = await entregas.reterPagamento(match.id, {
+            valorTotal: totalPago, taxa, valorRepassado: repassado, metodo
+        });
+        if (!ok) return res.status(409).json({ erro: 'Este projeto já foi pago.' });
 
         return res.json({
-            mensagem: 'Projeto concluído e pagamento registrado!',
+            mensagem: 'Pagamento confirmado! O valor ficou retido até a aprovação da entrega.',
+            status:          'pago_retido',
             valor_acordado:  valorAcordado, // valor da proposta
-            valor_repassado: repassado,     // freelancer recebe integral
+            valor_repassado: repassado,     // freelancer recebe integral (após aprovar a entrega)
             taxa_plataforma: taxa,          // paga pelo contratante
             valor_pago:      totalPago,     // total desembolsado
             metodo_pagamento: metodo
         });
     } catch (err) {
         console.error('[matches/concluir]', err);
-        return res.status(500).json({ erro: 'Erro ao concluir projeto.' });
+        return res.status(500).json({ erro: 'Erro ao registrar o pagamento.' });
+    }
+});
+
+// Recebe o arquivo da entrega e converte erros do multer em respostas claras.
+function receberEntrega(req, res, next) {
+    uploadAnexo.single('arquivo')(req, res, (err) => {
+        if (!err) return next();
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            return res.status(413).json({ erro: 'Arquivo muito grande (máx. 200MB).' });
+        }
+        console.error('[matches/entregar] upload:', err);
+        return res.status(400).json({ erro: 'Não foi possível receber o arquivo.' });
+    });
+}
+
+// POST /api/matches/:id/entregar   (multipart: arquivo? , link? , nota?)
+// Só o FREELANCER, e só com o pagamento já retido. Cria a mensagem de entrega
+// no chat, muda o status para "entregue" e avisa o contratante.
+router.post('/:id/entregar', autenticar, receberEntrega, async (req, res) => {
+    const recusar = (codigo, erro) => { descartarArquivo(req.file); return res.status(codigo).json({ erro }); };
+    try {
+        const [[match]] = await db.query('SELECT * FROM matches WHERE id = ?', [req.params.id]);
+        if (!match) return recusar(404, 'Match não encontrado.');
+        if (match.freelancer_id !== req.usuario.id) {
+            return recusar(403, 'Apenas o freelancer deste projeto pode enviar a entrega.');
+        }
+        if (match.status === 'concluido') return recusar(409, 'Este projeto já foi concluído.');
+        if (match.status === 'entregue')  return recusar(409, 'A entrega já foi enviada. Aguarde a aprovação do contratante.');
+        if (match.status !== 'pago_retido') {
+            return recusar(409, 'O pagamento ainda não foi confirmado. Aguarde o contratante pagar antes de enviar a entrega.');
+        }
+
+        const link = String(req.body?.link || '').trim();
+        const nota = String(req.body?.nota || '').trim().slice(0, 1000);
+        if (!req.file && !link) return recusar(400, 'Anexe um arquivo ou informe um link.');
+        if (link && !/^https?:\/\/\S+$/i.test(link)) {
+            return recusar(400, 'O link precisa começar com http:// ou https://');
+        }
+
+        // Troca o status primeiro (UPDATE condicional): se dois envios chegarem juntos, só um passa.
+        const ok = await entregas.marcarEntregue(match.id);
+        if (!ok) return recusar(409, 'A entrega já foi enviada. Aguarde a aprovação do contratante.');
+
+        if (req.file) {
+            await db.query(
+                `INSERT INTO mensagens
+                    (match_id, remetente_id, conteudo, tipo, arquivo_nome, arquivo_path, arquivo_tamanho, arquivo_mime, entrega)
+                 VALUES (?, ?, ?, 'arquivo', ?, ?, ?, ?, 1)`,
+                [match.id, req.usuario.id, req.file.originalname,
+                 req.file.originalname, req.file.filename, req.file.size, req.file.mimetype]
+            );
+        }
+        const texto = [nota, link].filter(Boolean).join('\n');
+        if (texto) {
+            await db.query(
+                'INSERT INTO mensagens (match_id, remetente_id, conteudo, entrega) VALUES (?, ?, ?, 1)',
+                [match.id, req.usuario.id, texto]
+            );
+        }
+
+        return res.status(201).json({
+            mensagem: 'Entrega enviada! O contratante foi avisado.',
+            status: 'entregue',
+            dias_aprovacao_automatica: entregas.DIAS_APROVACAO_AUTOMATICA
+        });
+    } catch (err) {
+        console.error('[matches/entregar]', err);
+        return recusar(500, 'Erro ao enviar a entrega.');
+    }
+});
+
+// POST /api/matches/:id/aprovar
+// Só o CONTRATANTE, e só depois da entrega. Libera o valor ao freelancer
+// e conclui o projeto.
+router.post('/:id/aprovar', autenticar, async (req, res) => {
+    try {
+        const [[match]] = await db.query('SELECT * FROM matches WHERE id = ?', [req.params.id]);
+        if (!match) return res.status(404).json({ erro: 'Match não encontrado.' });
+        if (match.contratante_id !== req.usuario.id) {
+            return res.status(403).json({ erro: 'Apenas o contratante pode aprovar a entrega.' });
+        }
+        if (match.status === 'concluido') {
+            return res.status(409).json({ erro: 'Este projeto já foi concluído.' });
+        }
+        if (match.status !== 'entregue') {
+            return res.status(409).json({ erro: 'Não há entrega para aprovar. Aguarde o freelancer enviar o projeto.' });
+        }
+
+        const ok = await entregas.finalizarMatch(match.id, { automatica: false });
+        if (!ok) return res.status(409).json({ erro: 'Este projeto já foi concluído.' });
+
+        return res.json({
+            mensagem: 'Entrega aprovada! Valor liberado ao freelancer.',
+            status: 'concluido',
+            valor_repassado: Number(match.valor_repassado)
+        });
+    } catch (err) {
+        console.error('[matches/aprovar]', err);
+        return res.status(500).json({ erro: 'Erro ao aprovar a entrega.' });
     }
 });
 

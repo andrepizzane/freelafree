@@ -19,6 +19,7 @@ const router  = express.Router();
 const db = require('../db/connection');
 const mp = require('../mercadopago');
 const { autenticar } = require('../middleware/autenticar');
+const entregas = require('../utils/entregas');
 
 // URL pública do Dev Tunnel (porta 3000), para o webhook do Mercado Pago.
 const PUBLIC_URL = process.env.PUBLIC_URL || '';
@@ -44,36 +45,19 @@ async function buscarMatchParaPagamento(matchId) {
     return match;
 }
 
-// Quando o Pix é aprovado: encerra o match e libera o projeto.
-// É a mesma atualização feita manualmente em matches.js/:id/concluir,
-// só que disparada automaticamente pela confirmação de pagamento.
-// Idempotente: se o match já estiver concluído, não faz nada de novo
-// (evita processar o mesmo pagamento duas vezes via webhook + polling).
-async function liberarProjeto(pagamentoRow) {
-    const [[match]] = await db.query('SELECT * FROM matches WHERE id = ?', [pagamentoRow.match_id]);
-    if (!match || match.status === 'concluido') return;
-
-    await db.query(
-        `UPDATE matches
-            SET status = 'concluido',
-                valor_pago       = ?,
-                taxa_plataforma  = ?,
-                valor_repassado  = ?,
-                metodo_pagamento = 'pix',
-                pago_em          = NOW()
-          WHERE id = ?`,
-        [pagamentoRow.valor_total, pagamentoRow.taxa, pagamentoRow.valor_freelancer, match.id]
-    );
-    await db.query('UPDATE projetos SET status = "concluido" WHERE id = ?', [match.projeto_id]);
-
-    try {
-        await db.query(
-            'INSERT INTO mensagens (match_id, remetente_id, conteudo) VALUES (?, ?, ?)',
-            [match.id, match.contratante_id, 'Pagamento aprovado via Pix! Projeto concluído.']
-        );
-    } catch (msgErr) {
-        console.error('[pagamentos/liberarProjeto] Falha ao criar mensagem automática:', msgErr);
-    }
+// Quando o Pix é aprovado: o valor fica RETIDO (match = pago_retido) e o
+// projeto segue em andamento. O dinheiro só é liberado ao freelancer depois
+// que o contratante aprovar a entrega (matches.js/:id/aprovar) ou quando o
+// prazo de aprovação automática vencer (utils/entregas.js).
+// Idempotente: reterPagamento usa UPDATE condicional, então webhook + polling
+// processando o mesmo pagamento ao mesmo tempo não duplicam nada.
+async function reterPagamentoPix(pagamentoRow) {
+    await entregas.reterPagamento(pagamentoRow.match_id, {
+        valorTotal:     pagamentoRow.valor_total,
+        taxa:           pagamentoRow.taxa,
+        valorRepassado: pagamentoRow.valor_freelancer,
+        metodo:         'pix',
+    });
 }
 
 // -- 1) Criar cobranca Pix ----------------------------------
@@ -92,8 +76,8 @@ router.post('/criar', autenticar, async (req, res) => {
         if (match.contratante_id !== req.usuario.id) {
             return res.status(403).json({ erro: 'Apenas o contratante deste match pode pagar.' });
         }
-        if (match.status === 'concluido') {
-            return res.status(409).json({ erro: 'Este projeto ja foi concluido e pago.' });
+        if (entregas.STATUS_PAGOS.includes(match.status)) {
+            return res.status(409).json({ erro: 'Este projeto ja foi pago.' });
         }
         if (!match.valor_acordado || match.valor_acordado <= 0) {
             return res.status(400).json({ erro: 'Nao ha proposta aceita com valor valido para este match.' });
@@ -162,7 +146,7 @@ router.post('/webhook', async (req, res) => {
             const [[pagamento]] = await db.query(
                 'SELECT * FROM pagamentos_mp WHERE mp_payment_id = ?', [mpId]
             );
-            if (pagamento) await liberarProjeto(pagamento);
+            if (pagamento) await reterPagamentoPix(pagamento);
         }
 
         console.log(`[pagamentos/webhook] ${mpId} -> ${novoStatus}`);
@@ -181,7 +165,7 @@ router.get('/status/:mpPaymentId', async (req, res) => {
         );
 
         // Já processado antes (via webhook, por exemplo) — evita nova
-        // chamada à API do MP e novo processamento de liberarProjeto.
+        // chamada à API do MP e novo processamento do pagamento.
         if (pagAtual && pagAtual.status === 'aprovado') {
             return res.json({ status: 'aprovado', mpStatus: 'approved' });
         }
@@ -195,7 +179,7 @@ router.get('/status/:mpPaymentId', async (req, res) => {
         );
 
         if (status === 'aprovado' && pagAtual) {
-            await liberarProjeto({ ...pagAtual, status });
+            await reterPagamentoPix({ ...pagAtual, status });
         }
 
         return res.json({ status, mpStatus: info.status });

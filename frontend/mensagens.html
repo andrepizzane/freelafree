@@ -258,6 +258,26 @@
    border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;
  }
  .aval-banner-btn:hover{ background:#d97706; }
+
+ /* Banner do fluxo pagamento retido -> entrega -> aprovação */
+ .ent-banner{
+   display:none; align-items:center; gap:12px; flex-wrap:wrap;
+   margin:10px 14px; padding:14px 16px; border-radius:12px;
+   background:#eff6ff; border:1px solid #bfdbfe;
+ }
+ .ent-banner.ativo{ display:flex; }
+ .ent-banner-txt{ flex:1; min-width:180px; }
+ .ent-banner-titulo{ font-weight:700; color:#1e3a8a; font-size:14px; }
+ .ent-banner-sub{ font-size:13px; color:#1d4ed8; margin-top:2px; line-height:1.45; }
+ .ent-banner-btn{
+   background:#2563eb; color:#fff; border:none; padding:9px 18px;
+   border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;
+ }
+ .ent-banner-btn:hover{ background:#1d4ed8; }
+ .msg-entrega-tag{
+   display:inline-block; font-size:11px; font-weight:700; letter-spacing:.4px;
+   color:#1d4ed8; background:#dbeafe; border-radius:6px; padding:2px 8px; margin-bottom:6px;
+ }
  /* Botão voltar (mobile) — o layout mobile em si já vem do style.css */
  .btn-voltar-mobile {
    display: none;
@@ -384,6 +404,15 @@
  </div>
  </div>
 
+ <!-- Banner: pagamento retido / entrega enviada -->
+ <div class="ent-banner" id="entBanner">
+  <div class="ent-banner-txt">
+   <div class="ent-banner-titulo" id="entBannerTitulo"></div>
+   <div class="ent-banner-sub" id="entBannerSub"></div>
+  </div>
+  <button class="ent-banner-btn" id="entBannerBtn" type="button" style="display:none;"></button>
+ </div>
+
  <!-- Banner: pedir avaliação após o projeto ser concluído -->
  <div class="aval-banner" id="avalBanner">
   <div class="aval-banner-icone"></div>
@@ -402,7 +431,7 @@
  <!-- Input -->
  <div class="chat-input-area">
  <div class="atalhos-rapidos">
- <button class="atalho-btn atalho-pagar" id="btnEncerrarPagar" onclick="abrirModalPagamento()" style="display:none;">Encerrar e Pagar</button>
+ <button class="atalho-btn atalho-pagar" id="btnEncerrarPagar" onclick="abrirModalPagamento()" style="display:none;">Pagar projeto</button>
  <button class="atalho-btn atalho-avaliar" id="btnAvaliar" onclick="abrirModalAvaliar()" style="display:none;">Avaliar</button>
  <button class="atalho-btn" onclick="inserirTexto('Olá! Tenho interesse no projeto. ')">Interesse</button>
  <button class="atalho-btn" onclick="inserirTexto('Podemos agendar uma reunião? ')">Reunião</button>
@@ -411,7 +440,7 @@
  </div>
  <div class="chat-encerrado" id="chatEncerrado" style="display:none;">
  Projeto finalizado
- <span>O pagamento foi concluído e esta conversa está encerrada.</span>
+ <span>O pagamento foi liberado ao freelancer e esta conversa está encerrada.</span>
  </div>
  <div class="anexo-progress" id="anexoProgress" style="display:none;font-size:12px;color:#64748b;padding:2px 4px 6px;"></div>
  <div class="input-row" id="inputRow">
@@ -518,8 +547,8 @@
  <div class="pag-header">
  <div class="pag-icone"></div>
  <div>
- <h3>Finalizar serviço e pagar</h3>
- <p class="pag-subtitulo">Confirme o pagamento para liberar ao freelancer</p>
+ <h3>Pagar projeto</h3>
+ <p class="pag-subtitulo">O valor fica retido e só é liberado quando você aprovar a entrega</p>
  </div>
  <button class="pag-fechar" onclick="fecharModalPagamento()"></button>
  </div>
@@ -582,28 +611,9 @@
  </div>
  </div>
 
- <div class="mp-campo">
- <label>Observação (opcional)</label>
- <textarea id="pagObs" placeholder="Ex: Pagamento referente à entrega final do logo..."></textarea>
- </div>
-
  <div class="pag-aviso">
- ️ Ao confirmar, o serviço será marcado como <strong>concluído</strong> e o freelancer será notificado.
- </div>
-
- <!-- AVALIAÇÃO DO FREELANCER -->
- <div class="avaliacao-section">
- <div class="avaliacao-titulo"> Avaliar o freelancer</div>
- <div class="avaliacao-subtitulo">Como foi sua experiência com <span id="avalNome">este freelancer</span>?</div>
- <div class="estrelas-wrap" id="estrelasWrap">
- <span class="estrela" data-val="1" onclick="selecionarEstrela(1)" onmouseenter="hoverEstrela(1)" onmouseleave="sairHover()">★</span>
- <span class="estrela" data-val="2" onclick="selecionarEstrela(2)" onmouseenter="hoverEstrela(2)" onmouseleave="sairHover()">★</span>
- <span class="estrela" data-val="3" onclick="selecionarEstrela(3)" onmouseenter="hoverEstrela(3)" onmouseleave="sairHover()">★</span>
- <span class="estrela" data-val="4" onclick="selecionarEstrela(4)" onmouseenter="hoverEstrela(4)" onmouseleave="sairHover()">★</span>
- <span class="estrela" data-val="5" onclick="selecionarEstrela(5)" onmouseenter="hoverEstrela(5)" onmouseleave="sairHover()">★</span>
- </div>
- <div class="nota-label" id="notaLabel">Clique para avaliar</div>
- <textarea class="avaliacao-comentario" id="avalComentario" rows="2" placeholder="Deixe um comentário (opcional)..."></textarea>
+ Ao confirmar, o valor fica <strong>retido pela FreelaFree</strong>. O freelancer envia o projeto e o
+ pagamento só é liberado quando você aprovar a entrega — ou automaticamente após 7 dias sem resposta.
  </div>
 
  <div class="mp-btns">
@@ -630,15 +640,51 @@
  </div>
 
  <div class="pag-sucesso" id="pagSucessoView" style="display:none;">
- <h4>Pagamento registrado!</h4>
- <p id="pagSucessoMsg">O freelancer foi notificado e o serviço foi concluído.</p>
- <div id="pagSucessoAvaliacao" style="display:none;margin:10px 0 4px;padding:10px 14px;background:#fff7ed;border-radius:10px;border:1px solid #fcd34d;font-size:13px;color:#92400e;text-align:center;">
- <div style="font-size:20px;margin-bottom:4px;" id="pagSucessoEstrelas"></div>
- <div id="pagSucessoNota" style="font-weight:600;"></div>
- </div>
+ <h4>Pagamento retido!</h4>
+ <p id="pagSucessoMsg">O freelancer foi avisado e já pode enviar o projeto.</p>
  <button class="btn-confirmar-pag" style="width:100%;margin-top:8px;" onclick="fecharModalPagamento()">Fechar</button>
  </div>
 
+ </div>
+</div>
+
+<!-- MODAL ENTREGA DO PROJETO (freelancer) -->
+<div class="modal-pagamento" id="modalEntrega">
+ <div class="modal-pag-box">
+  <div class="pag-header">
+   <div class="pag-icone"></div>
+   <div>
+    <h3>Enviar entrega</h3>
+    <p class="pag-subtitulo">O contratante é avisado e aprova para liberar seu pagamento</p>
+   </div>
+   <button class="pag-fechar" onclick="fecharModalEntrega()"></button>
+  </div>
+
+  <div class="mp-campo">
+   <label>Arquivo do projeto</label>
+   <input type="file" id="entArquivo" onchange="limparErroEntrega()">
+   <span class="pag-hint">Até 200MB. Para arquivos maiores, cole um link abaixo.</span>
+  </div>
+  <div class="mp-campo">
+   <label>Link (opcional)</label>
+   <input type="url" id="entLink" placeholder="https://drive.google.com/..." oninput="limparErroEntrega()">
+  </div>
+  <div class="mp-campo">
+   <label>Mensagem para o contratante (opcional)</label>
+   <textarea id="entNota" rows="3" placeholder="Ex: Segue o logo em PNG e SVG, com o manual de uso."></textarea>
+  </div>
+
+  <div class="pag-aviso">
+   Depois de enviada, a entrega não pode ser trocada. O contratante tem 7 dias para aprovar;
+   sem resposta, o pagamento é liberado automaticamente.
+  </div>
+  <div id="entProgress" style="display:none;font-size:12px;color:#64748b;margin-top:8px;"></div>
+  <div id="entErro" style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px;"></div>
+
+  <div class="mp-btns">
+   <button class="btn-cancelar-mp" onclick="fecharModalEntrega()">Cancelar</button>
+   <button class="btn-confirmar-pag" id="btnEnviarEntrega" onclick="enviarEntrega()">Enviar entrega</button>
+  </div>
  </div>
 </div>
 
@@ -737,7 +783,13 @@ async function carregarConversas() {
         orcamentoNum: Number(m.orcamento) || 0,
         valorAcordado: Number(m.valor_acordado) || 0,
         prazoAcordado: m.prazo_acordado || null,
+        status: m.status,
         concluido: m.status === 'concluido',
+        pago: ['pago_retido', 'entregue', 'concluido'].includes(m.status),
+        retido: m.status === 'pago_retido',
+        entregue: m.status === 'entregue',
+        entregueEm: m.entregue_em || null,
+        liberacaoAutomatica: Number(m.liberacao_automatica) === 1,
         jaAvaliei: Number(m.ja_avaliei) > 0,
         notaOutro:  souFreela ? (m.contratante_nota ? Number(m.contratante_nota) : null)
                               : (m.freelancer_nota  ? Number(m.freelancer_nota)  : null),
@@ -806,6 +858,106 @@ function renderLista(lista) {
 }
 
 // ── Abrir conversa ──────────────────────────────────────────
+// Prazo (em dias) para o pagamento ser liberado sozinho depois da entrega.
+// Precisa bater com DIAS_APROVACAO_AUTOMATICA em backend/utils/entregas.js.
+const DIAS_APROVACAO_AUTOMATICA = 7;
+
+function prazoLiberacaoAutomatica(entregueEm) {
+  const d = new Date(entregueEm);
+  if (isNaN(d)) return `em até ${DIAS_APROVACAO_AUTOMATICA} dias`;
+  const dias = Math.ceil((d.getTime() + DIAS_APROVACAO_AUTOMATICA * 86400000 - Date.now()) / 86400000);
+  if (dias <= 1) return 'em até 1 dia';
+  return `em até ${dias} dias`;
+}
+
+// Tudo que depende do status do match (retido, entregue, concluído):
+// pill do painel, campo de digitação, botões e banners. Chamada ao abrir a
+// conversa e sempre que o status muda (pagamento, entrega, aprovação).
+function atualizarControlesConversa() {
+  if (!conversaAtiva) return;
+  const c = conversaAtiva;
+
+  const pns = document.getElementById('pnStatus');
+  if (pns) {
+    const [rotulo, cls] = c.concluido ? ['Concluído', 'status-concluido']
+                        : c.entregue  ? ['Entrega enviada', 'status-em-andamento']
+                        : c.retido    ? ['Pagamento retido', 'status-em-andamento']
+                        :               ['Em andamento', 'status-em-andamento'];
+    pns.textContent = rotulo;
+    pns.className = 'status-pill ' + cls;
+  }
+
+  // Banner do fluxo pagamento retido -> entrega -> aprovação
+  const eb = document.getElementById('entBanner');
+  if (eb) {
+    const nomeHtml = nomeMarcado(c.nome, c.ehEmpresa);
+    const valor    = escapeHtml(BRL(c.valorAcordado));
+    const prazo    = prazoLiberacaoAutomatica(c.entregueEm);
+    let titulo = '', sub = '', botao = null;
+    if (c.retido && c.souContratante) {
+      titulo = 'Pagamento retido com segurança';
+      sub = `${valor} ficam retidos até você aprovar a entrega. Quando ${nomeHtml} enviar o projeto, você confere e libera o pagamento.`;
+    } else if (c.retido) {
+      titulo = 'Pagamento confirmado!';
+      sub = `${valor} estão retidos e serão seus assim que o contratante aprovar a entrega. Envie o projeto para receber.`;
+      botao = ['Enviar entrega', abrirModalEntrega];
+    } else if (c.entregue && c.souContratante) {
+      titulo = 'Entrega recebida';
+      sub = `Confira o que ${nomeHtml} enviou e aprove para liberar ${valor}. Sem resposta, o pagamento é liberado automaticamente ${prazo}.`;
+      botao = ['Aprovar entrega', aprovarEntrega];
+    } else if (c.entregue) {
+      titulo = 'Entrega enviada';
+      sub = `Aguardando a aprovação de ${nomeHtml}. Sem resposta, os ${valor} são liberados automaticamente ${prazo}.`;
+    }
+    eb.classList.toggle('ativo', !!titulo);
+    document.getElementById('entBannerTitulo').textContent = titulo;
+    document.getElementById('entBannerSub').innerHTML = sub;
+    const btn = document.getElementById('entBannerBtn');
+    btn.style.display = botao ? '' : 'none';
+    if (botao) { btn.textContent = botao[0]; btn.onclick = botao[1]; }
+  }
+
+  // Conversa finalizada: some o campo de digitação e os atalhos
+  const encerrada = !!conversaAtiva.concluido;
+  const ir = document.getElementById('inputRow');
+  if (ir) ir.style.display = encerrada ? 'none' : '';
+  const ce = document.getElementById('chatEncerrado');
+  if (ce) ce.style.display = encerrada ? 'block' : 'none';
+  document.querySelectorAll('.atalhos-rapidos .atalho-btn').forEach(b => {
+    if (['btnEncerrarPagar', 'btnAvaliar', 'btnDenunciarUsuario'].includes(b.id)) return;
+    b.style.display = encerrada ? 'none' : '';
+  });
+  // "Pagar projeto" só para o contratante, e só enquanto ainda não pagou
+  const bp = document.getElementById('btnEncerrarPagar');
+  if (bp) bp.style.display =
+    (conversaAtiva.souContratante && !conversaAtiva.pago) ? 'inline-block' : 'none';
+
+  // "Avaliar" — para QUALQUER lado, se o projeto foi concluído e ainda não avaliou.
+  // É assim que o freelancer avalia o contratante.
+  const precisaAvaliar = conversaAtiva.concluido && !conversaAtiva.jaAvaliei;
+  const ba = document.getElementById('btnAvaliar');
+  if (ba) ba.style.display = precisaAvaliar ? 'inline-block' : 'none';
+
+  // Banner destacado — o momento certo de pedir a avaliação é logo após o pagamento.
+  const banner = document.getElementById('avalBanner');
+  if (banner) {
+    banner.classList.toggle('ativo', precisaAvaliar);
+    if (precisaAvaliar) {
+      const t = document.getElementById('avalBannerTitulo');
+      const s = document.getElementById('avalBannerSub');
+      if (conversaAtiva.souContratante) {
+        if (t) t.textContent = 'Projeto concluído!';
+        if (s) s.textContent = `Como foi trabalhar com ${conversaAtiva.nome}? Sua avaliação ajuda outros contratantes.`;
+      } else {
+        const recebido = conversaAtiva.valorAcordado
+          ? ` Você recebeu ${BRL(conversaAtiva.valorAcordado)} (100% do valor proposto).` : '';
+        if (t) t.textContent = 'Pagamento recebido!';
+        if (s) s.innerHTML = `${escapeHtml(recebido)} Avalie ${nomeMarcado(conversaAtiva.nome, conversaAtiva.ehEmpresa)} — sua nota ajuda outros freelancers a escolher bons contratantes.`;
+      }
+    }
+  }
+}
+
 async function abrirConversa(id) {
   conversaAtiva = conversas.find(c => c.id === Number(id));
   if (!conversaAtiva) return;
@@ -847,16 +999,6 @@ async function abrirConversa(id) {
   set('pnCategoria', conversaAtiva.categoria);
   set('pnOrcamento', conversaAtiva.orcamento);
   set('pnPrazo', conversaAtiva.prazo);
-  const pns = document.getElementById('pnStatus');
-  if (pns) {
-    if (conversaAtiva.concluido) {
-      pns.textContent = 'Concluído';
-      pns.className = 'status-pill status-concluido';
-    } else {
-      pns.textContent = 'Em andamento';
-      pns.className = 'status-pill status-em-andamento';
-    }
-  }
   const pnp = document.getElementById('pnPerfil');
   if (pnp) pnp.innerHTML = `
     <div class="avatar" style="background:${conversaAtiva.cor};width:36px;height:36px;font-size:13px;">${avatarHtml(conversaAtiva.fotoUrl, conversaAtiva.avatar)}</div>
@@ -868,50 +1010,12 @@ async function abrirConversa(id) {
   document.getElementById('chatVazio').style.display = 'none';
   document.getElementById('chatArea').style.display = 'flex';
 
-  // Conversa finalizada: some o campo de digitação e os atalhos
-  const encerrada = !!conversaAtiva.concluido;
-  const ir = document.getElementById('inputRow');
-  if (ir) ir.style.display = encerrada ? 'none' : '';
-  const ce = document.getElementById('chatEncerrado');
-  if (ce) ce.style.display = encerrada ? 'block' : 'none';
-  document.querySelectorAll('.atalhos-rapidos .atalho-btn').forEach(b => {
-    if (['btnEncerrarPagar', 'btnAvaliar', 'btnDenunciarUsuario'].includes(b.id)) return;
-    b.style.display = encerrada ? 'none' : '';
-  });
   // Mobile: o style.css mostra o chat só com a classe 'aberta'
   document.getElementById('chatArea').classList.add('aberta');
   document.getElementById('sidebar')?.classList.remove('aberta');
   if (painelAberto) document.getElementById('painelInfo').style.display = 'flex';
 
-  // "Encerrar e Pagar" só para o contratante, e só se ainda não concluído
-  const bp = document.getElementById('btnEncerrarPagar');
-  if (bp) bp.style.display =
-    (conversaAtiva.souContratante && !conversaAtiva.concluido) ? 'inline-block' : 'none';
-
-  // "Avaliar" — para QUALQUER lado, se o projeto foi concluído e ainda não avaliou.
-  // É assim que o freelancer avalia o contratante.
-  const precisaAvaliar = conversaAtiva.concluido && !conversaAtiva.jaAvaliei;
-  const ba = document.getElementById('btnAvaliar');
-  if (ba) ba.style.display = precisaAvaliar ? 'inline-block' : 'none';
-
-  // Banner destacado — o momento certo de pedir a avaliação é logo após o pagamento.
-  const banner = document.getElementById('avalBanner');
-  if (banner) {
-    banner.classList.toggle('ativo', precisaAvaliar);
-    if (precisaAvaliar) {
-      const t = document.getElementById('avalBannerTitulo');
-      const s = document.getElementById('avalBannerSub');
-      if (conversaAtiva.souContratante) {
-        if (t) t.textContent = 'Projeto concluído!';
-        if (s) s.textContent = `Como foi trabalhar com ${conversaAtiva.nome}? Sua avaliação ajuda outros contratantes.`;
-      } else {
-        const recebido = conversaAtiva.valorAcordado
-          ? ` Você recebeu ${BRL(conversaAtiva.valorAcordado)} (100% do valor proposto).` : '';
-        if (t) t.textContent = 'Pagamento recebido!';
-        if (s) s.innerHTML = `${escapeHtml(recebido)} Avalie ${nomeMarcado(conversaAtiva.nome, conversaAtiva.ehEmpresa)} — sua nota ajuda outros freelancers a escolher bons contratantes.`;
-      }
-    }
-  }
+  atualizarControlesConversa();
 
   // Denunciar usuário: sempre disponível na conversa
   const bd = document.getElementById('btnDenunciarUsuario');
@@ -987,7 +1091,16 @@ function formatBytes(bytes) {
   while (v >= 1024 && i < unidades.length - 1) { v /= 1024; i++; }
   return `${v.toFixed(v < 10 && i > 0 ? 1 : 0)} ${unidades[i]}`;
 }
+function linkificar(htmlEscapado) {
+  return htmlEscapado.replace(/https?:\/\/[^\s<]+/g,
+    u => `<a href="${u}" target="_blank" rel="noopener noreferrer" style="color:#2563eb;word-break:break-all;">${u}</a>`);
+}
 function renderConteudoMensagem(m) {
+  const corpo = renderCorpoMensagem(m);
+  if (Number(m.entrega) !== 1) return corpo;
+  return `<div class="msg-entrega-tag">ENTREGA DO PROJETO</div><br>${corpo}`;
+}
+function renderCorpoMensagem(m) {
   if (m.tipo === 'arquivo' && m.arquivo_path) {
     const url   = ffArquivoUrl('/uploads/mensagens/' + m.arquivo_path);
     const nome  = escapeHtml(m.arquivo_nome || 'arquivo');
@@ -1007,7 +1120,8 @@ function renderConteudoMensagem(m) {
               </span>
             </a>`;
   }
-  return escapeHtml(m.conteudo);
+  const txt = escapeHtml(m.conteudo);
+  return `<span style="white-space:pre-wrap;">${Number(m.entrega) === 1 ? linkificar(txt) : txt}</span>`;
 }
 
 async function enviarMensagem() {
@@ -1068,6 +1182,7 @@ function iniciarPolling() {
     if (document.hidden) return;
     try {
       await carregarMensagens();
+      await sincronizarStatusConversa();
     } catch (e) {
       // Se o servidor recusar (ex.: 429), para de insistir em vez de piorar.
       console.warn('Polling interrompido:', e?.message);
@@ -1075,6 +1190,31 @@ function iniciarPolling() {
     }
   }, POLL_MS);
 }
+// Se o status do match mudou do outro lado (pagou, entregou, aprovou),
+// atualiza botões e banners sem precisar recarregar a página.
+async function sincronizarStatusConversa() {
+  if (!conversaAtiva) return;
+  const m = await ApiMatches.buscar(conversaAtiva.id);
+  if (m.status === conversaAtiva.status) return;
+  const eraConcluido = conversaAtiva.concluido;
+  await recarregarConversaAtiva();
+  if (conversaAtiva && conversaAtiva.concluido && !eraConcluido) filtrarTabPorNome('finalizadas');
+}
+
+// Recarrega os dados do match aberto e redesenha controles + mensagens.
+async function recarregarConversaAtiva() {
+  if (!conversaAtiva) return;
+  const id = conversaAtiva.id;
+  await carregarConversas();
+  const nova = conversas.find(c => c.id === id);
+  if (!nova) return;
+  nova.naoLidas = 0;
+  conversaAtiva = nova;
+  aplicarFiltro();
+  atualizarControlesConversa();
+  await carregarMensagens();
+}
+
 function pararPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
@@ -1083,6 +1223,7 @@ window.addEventListener('beforeunload', () => { window.ffConversaAtivaId = null;
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && conversaAtiva) {
     carregarMensagens().catch(() => {});
+    sincronizarStatusConversa().catch(() => {});
     if (!pollTimer) iniciarPolling();
   }
 });
@@ -1294,15 +1435,12 @@ function pollPixStatus(mpPaymentId) {
   }, 4000);
 }
 
-// Quando o Pix é aprovado, o backend já encerra o match e libera o
-// projeto sozinho (webhook/polling do servidor). Aqui só buscamos os
-// valores oficiais atualizados e replicamos a mensagem/avaliação no chat.
+// Quando o Pix é aprovado, o backend já deixa o valor RETIDO (match = pago_retido)
+// e avisa o freelancer (webhook/polling do servidor). Aqui só mostramos o sucesso.
 async function finalizarAposPagamentoPix() {
-  const obs    = (document.getElementById('pagObs')?.value || '').trim();
-  const coment = (document.getElementById('avalComentario')?.value || '').trim();
   try {
     const resp = await ApiMatches.buscar(conversaAtiva.id);
-    await concluirNaTelaComResposta(resp, 'pix', obs, coment);
+    await mostrarPagamentoRetido(resp);
   } catch (err) {
     console.error(err);
     alert('Pagamento aprovado, mas houve um erro ao atualizar a tela. Atualize a página.');
@@ -1310,18 +1448,14 @@ async function finalizarAposPagamentoPix() {
 }
 
 // ── Outros métodos (fluxo antigo, sem integração real) ──────
-const NOMES_METODO = { pix:'Pix', transferencia:'Transferência', boleto:'Boleto', cartao:'Cartão' };
-
 async function confirmarPagamentoSimulado() {
-  const obs    = (document.getElementById('pagObs')?.value || '').trim();
-  const coment = (document.getElementById('avalComentario')?.value || '').trim();
-  const btn    = document.querySelector('#pagFormView .btn-confirmar-pag');
+  const btn = document.querySelector('#pagFormView .btn-confirmar-pag');
 
   if (btn) { btn.disabled = true; btn.textContent = 'Processando...'; }
   try {
     // O backend recalcula e devolve os valores oficiais.
     const resp = await ApiMatches.concluir(conversaAtiva.id, metodoPag);
-    await concluirNaTelaComResposta(resp, metodoPag, obs, coment);
+    await mostrarPagamentoRetido(resp);
   } catch (err) {
     alert(err?.message || 'Não foi possível concluir o pagamento. Tente novamente.');
     console.error(err);
@@ -1330,66 +1464,101 @@ async function confirmarPagamentoSimulado() {
   }
 }
 
-// Parte final compartilhada por Pix (aprovado pelo Mercado Pago) e pelos
-// métodos simulados (concluir manual): grava mensagem/avaliação no chat
-// e mostra a tela de sucesso. `resp` é o match já atualizado pelo backend
-// (valor_pago, taxa_plataforma, valor_repassado, valor_acordado).
-async function concluirNaTelaComResposta(resp, metodo, obs, coment) {
-  const local    = calcularRepasse(conversaAtiva.valorAcordado);
-  const acordado = Number(resp?.valor_acordado)  || local.acordado;
-  const liquido  = Number(resp?.valor_repassado) || local.liquido;
-  const taxa     = Number(resp?.taxa_plataforma) || local.taxa;
-  const total    = Number(resp?.valor_pago)      || local.total;
-
-  let msgPag =
-    `Pagamento confirmado via ${NOMES_METODO[metodo] || metodo} — projeto encerrado.\n` +
-    `Valor acordado na proposta: ${BRL(acordado)}\n` +
-    `Freelancer recebe (100%): ${BRL(liquido)}\n` +
-    `Taxa FreelaFree (5%, paga pelo contratante): +${BRL(taxa)}\n` +
-    `Total desembolsado: ${BRL(total)}`;
-  if (obs) msgPag += `\nObs: ${obs}`;
-  await ApiMensagens.enviar(conversaAtiva.id, msgPag);
-
-  if (notaAval > 0) {
-    // Persiste a avaliação (reputação real, não só texto no chat).
-    try {
-      await ApiAvaliacoes.criar({
-        match_id:   conversaAtiva.id,
-        nota:       notaAval,
-        comentario: coment || null
-      });
-    } catch (e) {
-      console.error('Falha ao salvar avaliação:', e);
-    }
-    let msgAval = `Avaliação: ${notaAval}/5 (${LABELS_NOTA[notaAval]})`;
-    if (coment) msgAval += ` — "${coment}"`;
-    await ApiMensagens.enviar(conversaAtiva.id, msgAval);
-  }
+// Parte final compartilhada por Pix e pelos métodos simulados. A mensagem
+// no chat e a notificação ao freelancer já foram criadas pelo backend.
+// `resp` traz os valores oficiais (valor_pago, taxa_plataforma, valor_repassado).
+async function mostrarPagamentoRetido(resp) {
+  const local   = calcularRepasse(conversaAtiva.valorAcordado);
+  const liquido = Number(resp?.valor_repassado) || local.liquido;
+  const taxa    = Number(resp?.taxa_plataforma)  || local.taxa;
+  const total   = Number(resp?.valor_pago)       || local.total;
 
   document.getElementById('pagFormView').style.display = 'none';
   document.getElementById('pagPixView').style.display = 'none';
   document.getElementById('pagSucessoView').style.display = 'block';
   const sm = document.getElementById('pagSucessoMsg');
   if (sm) sm.innerHTML =
-    `O freelancer foi notificado e o serviço foi concluído.<br>` +
-    `<strong>${BRL(liquido)}</strong> serão repassados — <strong>100% do valor proposto</strong>.<br>` +
+    `O valor ficou <strong>retido com segurança</strong> pela FreelaFree.<br>` +
+    `Quando o freelancer enviar o projeto, você confere e aprova — só então ` +
+    `<strong>${BRL(liquido)}</strong> (100% do valor proposto) são liberados.<br>` +
     `<span style="font-size:12px;color:#64748b;">Taxa FreelaFree (5%): ${BRL(taxa)} · ` +
     `Total desembolsado: ${BRL(total)}</span>`;
-  if (notaAval > 0) {
-    const sa = document.getElementById('pagSucessoAvaliacao');
-    if (sa) sa.style.display = 'block';
-    const se = document.getElementById('pagSucessoEstrelas');
-    if (se) se.textContent = '★'.repeat(notaAval) + '☆'.repeat(5 - notaAval);
-    const sn = document.getElementById('pagSucessoNota');
-    if (sn) sn.textContent = LABELS_NOTA[notaAval];
-  }
-  await carregarMensagens();
 
-  // Projeto pago = conversa encerrada: sai de "Todas" e vai para "Finalizadas"
-  const idFinalizado = conversaAtiva.id;
-  await carregarConversas();          // recarrega com status = concluido
-  filtrarTabPorNome('finalizadas');   // já mostra a aba certa
-  await abrirConversa(idFinalizado);  // redesenha botões/banner da conversa
+  await recarregarConversaAtiva();
+  const w = document.getElementById('mensagensWrap');
+  if (w) w.scrollTop = w.scrollHeight;
+}
+
+// ── ENTREGA DO PROJETO (freelancer) ─────────────────────────
+function abrirModalEntrega() {
+  if (!conversaAtiva) return;
+  ['entArquivo', 'entLink', 'entNota'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  document.getElementById('entErro').textContent = '';
+  document.getElementById('entProgress').style.display = 'none';
+  const btn = document.getElementById('btnEnviarEntrega');
+  if (btn) { btn.disabled = false; btn.textContent = 'Enviar entrega'; }
+  document.getElementById('modalEntrega').classList.add('ativo');
+}
+function limparErroEntrega() {
+  const e = document.getElementById('entErro');
+  if (e) e.textContent = '';
+}
+function fecharModalEntrega() {
+  document.getElementById('modalEntrega')?.classList.remove('ativo');
+}
+
+async function enviarEntrega() {
+  if (!conversaAtiva) return;
+  const arquivo = document.getElementById('entArquivo').files[0] || null;
+  const link    = document.getElementById('entLink').value.trim();
+  const nota    = document.getElementById('entNota').value.trim();
+  const erro    = document.getElementById('entErro');
+  const prog    = document.getElementById('entProgress');
+  const btn     = document.getElementById('btnEnviarEntrega');
+  erro.textContent = '';
+
+  if (!arquivo && !link) { erro.textContent = 'Anexe um arquivo ou cole um link.'; return; }
+  if (link && !/^https?:\/\/\S+$/i.test(link)) { erro.textContent = 'O link precisa começar com http:// ou https://'; return; }
+  if (arquivo && arquivo.size > MAX_ANEXO_MB * 1024 * 1024) {
+    erro.textContent = `Arquivo muito grande (máx. ${MAX_ANEXO_MB}MB). Cole um link para arquivos maiores.`;
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  if (arquivo) { prog.style.display = 'block'; prog.textContent = `Enviando ${arquivo.name}... 0%`; }
+  try {
+    await ApiMatches.entregar(conversaAtiva.id, { arquivo, link, nota }, (pct) => {
+      prog.textContent = `Enviando ${arquivo.name}... ${pct}%`;
+    });
+    fecharModalEntrega();
+    await recarregarConversaAtiva();
+    const w = document.getElementById('mensagensWrap');
+    if (w) w.scrollTop = w.scrollHeight;
+    if (typeof window.ffToast === 'function') window.ffToast('Entrega enviada! O contratante foi avisado.', 'ok');
+  } catch (err) {
+    erro.textContent = err?.message || 'Não foi possível enviar a entrega. Tente novamente.';
+    console.error(err);
+    btn.disabled = false; btn.textContent = 'Enviar entrega';
+    prog.style.display = 'none';
+  }
+}
+
+// ── APROVAÇÃO DA ENTREGA (contratante) ──────────────────────
+async function aprovarEntrega() {
+  if (!conversaAtiva) return;
+  const ok = await ffConfirm(
+    `Aprovar a entrega libera ${BRL(conversaAtiva.valorAcordado)} para ${conversaAtiva.nome} e conclui o projeto. Essa ação não pode ser desfeita.`,
+    'Aprovar entrega');
+  if (!ok) return;
+  try {
+    await ApiMatches.aprovar(conversaAtiva.id);
+    await recarregarConversaAtiva();
+    filtrarTabPorNome('finalizadas'); // pago e aprovado = conversa vai para "Finalizadas"
+    if (typeof window.ffToast === 'function') window.ffToast('Entrega aprovada! Pagamento liberado ao freelancer.', 'ok');
+  } catch (err) {
+    alert(err?.message || 'Não foi possível aprovar a entrega. Tente novamente.');
+    console.error(err);
+  }
 }
 
 // ── AVALIAÇÃO BILATERAL (freelancer avalia contratante e vice-versa) ──

@@ -223,6 +223,18 @@ router.delete('/:id', autenticar, async (req, res) => {
             return res.status(403).json({ erro: 'Sem permissão.' });
         }
 
+        // Depois do pagamento o valor fica retido e o fluxo é entrega -> aprovação:
+        // o contratante não pode simplesmente cancelar o projeto.
+        const [[pago]] = await db.query(
+            "SELECT 1 AS x FROM matches WHERE projeto_id = ? AND status IN ('pago_retido','entregue','concluido') LIMIT 1",
+            [req.params.id]
+        );
+        if (pago) {
+            return res.status(409).json({
+                erro: 'Este projeto já foi pago e não pode ser cancelado. Aprove a entrega ou fale com o suporte.'
+            });
+        }
+
         await db.query('UPDATE projetos SET status = "cancelado" WHERE id = ?', [req.params.id]);
         return res.json({ mensagem: 'Projeto cancelado.' });
 

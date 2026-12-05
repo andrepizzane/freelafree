@@ -5,21 +5,9 @@
 
 const express = require('express');
 const router  = express.Router();
-const multer  = require('multer');
-const path    = require('path');
 const db = require('../db/connection');
 const { autenticar } = require('../middleware/autenticar');  // ← atualizado
-
-const uploadAnexo = multer({
-    storage: multer.diskStorage({
-        destination: 'uploads/mensagens/',
-        filename: (req, file, cb) => {
-            const nome = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`;
-            cb(null, nome);
-        }
-    }),
-    limits: { fileSize: 200 * 1024 * 1024 } // 200MB — precisa bater com MAX_ANEXO_MB do frontend
-});
+const { uploadAnexo } = require('../utils/uploadAnexo');
 
 async function verificarParticipante(matchId, usuarioId) {
     const [[match]] = await db.query(
